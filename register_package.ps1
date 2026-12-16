@@ -75,8 +75,12 @@ if (-not $cert) {
     Write-Host "Reusing existing development certificate: $($cert.Thumbprint)"
 }
 
-# Trust certificate in CurrentUser\Root (no Administrator elevation required)
-$rootStorePath = "Cert:\CurrentUser\Root"
+# Trust certificate in LocalMachine\Root when running as Administrator (required by AppXSVC for signed MSIX);
+# otherwise trust in CurrentUser\Root and fall back to Developer Mode -Register if needed.
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator
+)
+$rootStorePath = if ($isAdmin) { "Cert:\LocalMachine\Root" } else { "Cert:\CurrentUser\Root" }
 $alreadyTrusted = Get-ChildItem -Path $rootStorePath | Where-Object { $_.Thumbprint -eq $cert.Thumbprint }
 if (-not $alreadyTrusted) {
     Write-Host "Trusting certificate in $rootStorePath..."
@@ -118,7 +122,17 @@ if ($existingPkg) {
 
 $resolvedReleaseDir = (Resolve-Path $ReleaseDir).Path
 Write-Host "Registering sparse package with ExternalLocation: $resolvedReleaseDir"
-Add-AppxPackage -Path $msixPath -ExternalLocation $resolvedReleaseDir
+try {
+    Add-AppxPackage -Path $msixPath -ExternalLocation $resolvedReleaseDir -ErrorAction Stop
+} catch {
+    $devMode = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" -ErrorAction SilentlyContinue).AllowDevelopmentWithoutDevLicense
+    if ($devMode -eq 1) {
+        Write-Warning "Signed MSIX registration requires LocalMachine\Root trust (Administrator). Developer Mode is enabled, registering loose AppxManifest.xml instead..."
+        Add-AppxPackage -Register -Path $manifestPath -ExternalLocation $resolvedReleaseDir -ErrorAction Stop
+    } else {
+        throw "Package registration failed. Re-run this script in an Administrator PowerShell so the certificate can be trusted in Cert:\LocalMachine\Root, or enable Developer Mode in Windows Settings. Original error: $($_.Exception.Message)"
+    }
+}
 
 Write-Host "`nDone! Sparse package registered." -ForegroundColor Green
 Write-Host "Next steps:"

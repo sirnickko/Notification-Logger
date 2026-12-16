@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Notification Logger</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --surface: #111b21;
+      --surface-elevated: #202c33;
+      --surface-hover: #26343d;
+      --border: #222e35;
+      --accent: #00a884;
+      --accent-hover: #06cf9c;
+      --accent-soft: rgba(0, 168, 132, 0.14);
+      --text: #e9edef;
+      --text-muted: #8696a0;
+      --bubble: #005c4b;
+      --danger: #f15c6d;
+      --blue-soft: rgba(83, 189, 235, 0.14);
+      --blue: #53bdeb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    /* Header & Stats Bar */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(0, 168, 132, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-pill {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 125px;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border: 1px solid rgba(0, 168, 132, 0.35);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .status-badge.offline {
+      background: rgba(241, 92, 109, 0.14);
+      color: var(--danger);
+      border-color: rgba(241, 92, 109, 0.35);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.7);
+      animation: pulse 2s infinite;
+    }
+
+    .status-badge.offline .dot {
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(0, 168, 132, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0); }
+    }
+
+    /* Controls Toolbar */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+    }
+
+    .search-input,
+    .select-input {
+      width: 100%;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input {
+      padding-right: 36px;
+    }
+
+    .search-input:focus,
+    .select-input:focus {
+      border-color: var(--accent);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px 6px;
+      display: none;
+    }
+
+    .clear-btn.visible {
+      display: block;
+    }
+
+    .filter-wrap {
+      flex: 0 1 230px;
+      min-width: 180px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-label input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: #34454f;
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(0, 168, 132, 0.45);
+      color: var(--accent-hover);
+    }
+
+    .view-switch {
+      display: inline-flex;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .view-switch .btn {
+      border: none;
+      border-radius: 0;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin: 0 4px 10px;
+    }
+
+    /* Card View */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      transition: border-color 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: #2f404a;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .sender-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--bubble);
+      color: #d9fdd3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .sender-name {
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .app-tag.whatsapp {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    .timestamp {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .copy-btn {
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .copy-btn.copied {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border-color: rgba(0, 168, 132, 0.5);
+    }
+
+    .message-body {
+      background: var(--surface-elevated);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 10px 10px 10px;
+      padding: 10px 13px;
+      font-size: 0.93rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    /* Table View */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.89rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    td.msg-cell {
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-width: 460px;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">WA</div>
+        <div>
+          <h1>WhatsApp Notification Logger</h1>
+          <p>Preserved locally in SQLite (WAL mode) &bull; 127.0.0.1:8080</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-pill">
+          <span class="stat-label">Total Captured</span>
+          <span class="stat-value" id="totalCount">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Latest Message</span>
+          <span class="stat-value" id="latestCapture">—</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Last Polled</span>
+          <span class="stat-value" id="lastUpdated">—</span>
+        </div>
+        <div class="status-badge" id="statusBadge">
+          <span class="dot"></span>
+          <span id="statusText">Listener Active</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="text"
+          placeholder="Search sender or message text..."
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="clear-btn" title="Clear search">&times;</button>
+      </div>
+
+      <div class="filter-wrap">
+        <select id="senderSelect" class="select-input" aria-label="Filter by sender">
+          <option value="">All Senders</option>
+        </select>
+      </div>
+
+      <div class="toolbar-actions">
+        <label class="toggle-label">
+          <input type="checkbox" id="autoRefreshToggle" checked />
+          <span>Auto-refresh (3s)</span>
+        </label>
+
+        <div class="view-switch">
+          <button id="cardViewBtn" class="btn active" type="button">Cards</button>
+          <button id="tableViewBtn" class="btn" type="button">Table</button>
+        </div>
+
+        <button id="refreshBtn" class="btn" type="button">Refresh</button>
+      </div>
+    </section>
+
+    <div class="meta-row">
+      <span id="resultsCount">Loading logs...</span>
+      <span id="activeFilterLabel"></span>
+    </div>
+
+    <main id="logsContainer"></main>
+  </div>
+
+  <script>
+    const state = {
+      q: "",
+      sender: "",
+      view: "cards",
+      autoRefresh: true,
+      timerId: null,
+      debounceId: null,
+      logs: [],
+    };
+
+    const el = {
+      totalCount: document.getElementById("totalCount"),
+      latestCapture: document.getElementById("latestCapture"),
+      lastUpdated: document.getElementById("lastUpdated"),
+      statusBadge: document.getElementById("statusBadge"),
+      statusText: document.getElementById("statusText"),
+      searchInput: document.getElementById("searchInput"),
+      clearSearchBtn: document.getElementById("clearSearchBtn"),
+      senderSelect: document.getElementById("senderSelect"),
+      autoRefreshToggle: document.getElementById("autoRefreshToggle"),
+      cardViewBtn: document.getElementById("cardViewBtn"),
+      tableViewBtn: document.getElementById("tableViewBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      resultsCount: document.getElementById("resultsCount"),
+      activeFilterLabel: document.getElementById("activeFilterLabel"),
+      logsContainer: document.getElementById("logsContainer"),
+    };
+
+    function initials(name) {
+      const clean = (name || "?").trim();
+      if (!clean) return "?";
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function isWhatsAppApp(appName) {
+      return (appName || "").toLowerCase().includes("whatsapp");
+    }
+
+    function createCopyButton(text) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(text || "");
+          btn.textContent = "Copied!";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = "Copy";
+            btn.classList.remove("copied");
+          }, 1400);
+        } catch {
+          btn.textContent = "Failed";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+        }
+      });
+      return btn;
+    }
+
+    function renderCards(logs) {
+      const list = document.createElement("div");
+      list.className = "cards";
+
+      for (const item of logs) {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const header = document.createElement("div");
+        header.className = "card-header";
+
+        const senderGroup = document.createElement("div");
+        senderGroup.className = "sender-group";
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = initials(item.sender);
+
+        const senderName = document.createElement("div");
+        senderName.className = "sender-name";
+        senderName.textContent = item.sender || "Unknown";
+
+        senderGroup.append(avatar, senderName);
+
+        const meta = document.createElement("div");
+        meta.className = "card-meta";
+
+        const appTag = document.createElement("span");
+        appTag.className = "app-tag" + (isWhatsAppApp(item.app_name) ? " whatsapp" : "");
+        appTag.textContent = item.app_name || "Unknown";
+
+        const ts = document.createElement("span");
+        ts.className = "timestamp";
+        ts.textContent = item.timestamp;
+
+        const copyBtn = createCopyButton(item.message_body);
+        meta.append(appTag, ts, copyBtn);
+
+        header.append(senderGroup, meta);
+
+        const body = document.createElement("div");
+        body.className = "message-body";
+        body.textContent = item.message_body || "(empty notification)";
+
+        card.append(header, body);
+        list.appendChild(card);
+      }
+
+      return list;
+    }
+
+    function renderTable(logs) {
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      for (const col of ["Timestamp", "Sender", "App", "Message", "Action"]) {
+        const th = document.createElement("th");
+        th.textContent = col;
+        headerRow.appendChild(th);
+      }
+      thead.appendChild(headerRow);
+
+      const tbody = document.createElement("tbody");
+      for (const item of logs) {
+        const tr = document.createElement("tr");
+
+        const tdTs = document.createElement("td");
+        tdTs.className = "timestamp";
+        tdTs.textContent = item.timestamp;
+
+        const tdSender = document.createElement("td");
+        tdSender.style.fontWeight = "600";
+        tdSender.textContent = item.sender || "Unknown";
+
+        const tdApp = document.createElement("td");
+        const appTag = document.createElement("span");
+        appTag.className = "app-tag" + (isWhatsAppApp(item.app_name) ? " whatsapp" : "");
+        appTag.textContent = item.app_name || "Unknown";
+        tdApp.appendChild(appTag);
+
+        const tdMsg = document.createElement("td");
+        tdMsg.className = "msg-cell";
+        tdMsg.textContent = item.message_body || "(empty notification)";
+
+        const tdAction = document.createElement("td");
+        tdAction.appendChild(createCopyButton(item.message_body));
+
+        tr.append(tdTs, tdSender, tdApp, tdMsg, tdAction);
+        tbody.appendChild(tr);
+      }
+
+      table.append(thead, tbody);
+      wrap.appendChild(table);
+      return wrap;
+    }
+
+    function renderLogs() {
+      el.logsContainer.replaceChildren();
+      const logs = state.logs;
+
+      el.resultsCount.textContent = `Showing ${logs.length} message${logs.length === 1 ? "" : "s"} (newest first)`;
+      const filters = [];
+      if (state.q) filters.push(`search: "${state.q}"`);
+      if (state.sender) filters.push(`sender: ${state.sender}`);
+      el.activeFilterLabel.textContent = filters.length ? `Filtered by ${filters.join(" · ")}` : "";
+
+      if (logs.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        const title = document.createElement("strong");
+        title.textContent = "No matching notifications found";
+        const hint = document.createElement("span");
+        hint.textContent = state.q || state.sender
+          ? "Try clearing your search or sender filter."
+          : "Incoming WhatsApp Desktop and WhatsApp Web messages will appear here automatically.";
+        empty.append(title, hint);
+        el.logsContainer.appendChild(empty);
+        return;
+      }
+
+      el.logsContainer.appendChild(
+        state.view === "table" ? renderTable(logs) : renderCards(logs)
+      );
+    }
+
+    function updateSenderDropdown(senders) {
+      const current = state.sender;
+      const existing = Array.from(el.senderSelect.options).map((o) => o.value);
+      const nextValues = ["", ...senders];
+      if (
+        existing.length === nextValues.length &&
+        existing.every((v, idx) => v === nextValues[idx])
+      ) {
+        return;
+      }
+
+      el.senderSelect.replaceChildren();
+      const allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = `All Senders (${senders.length})`;
+      el.senderSelect.appendChild(allOpt);
+
+      for (const sender of senders) {
+        const opt = document.createElement("option");
+        opt.value = sender;
+        opt.textContent = sender;
+        el.senderSelect.appendChild(opt);
+      }
+
+      if (nextValues.includes(current)) {
+        el.senderSelect.value = current;
+      } else {
+        el.senderSelect.value = "";
+        state.sender = "";
+      }
+    }
+
+    function setConnectionState(online) {
+      if (online) {
+        el.statusBadge.classList.remove("offline");
+        el.statusText.textContent = "Listener Active";
+      } else {
+        el.statusBadge.classList.add("offline");
+        el.statusText.textContent = "Disconnected";
+      }
+    }
+
+    async function refreshData() {
+      const params = new URLSearchParams();
+      if (state.q) params.set("q", state.q);
+      if (state.sender) params.set("sender", state.sender);
+
+      const queryString = params.toString();
+      const logsUrl = queryString ? `/api/logs?${queryString}` : "/api/logs";
+
+      try {
+        const [statsRes, logsRes] = await Promise.all([
+          fetch("/api/stats", { cache: "no-store" }),
+          fetch(logsUrl, { cache: "no-store" }),
+        ]);
+
+        if (!statsRes.ok || !logsRes.ok) {
+          throw new Error("API error");
+        }
+
+        const [stats, logs] = await Promise.all([statsRes.json(), logsRes.json()]);
+
+        el.totalCount.textContent = String(stats.total_count ?? 0);
+        el.latestCapture.textContent = stats.latest_timestamp || "None yet";
+        el.lastUpdated.textContent = new Date().toLocaleTimeString();
+        updateSenderDropdown(stats.senders || []);
+
+        state.logs = Array.isArray(logs) ? logs : [];
+        renderLogs();
+        setConnectionState(true);
+      } catch {
+        setConnectionState(false);
+      }
+    }
+
+    function resetAutoRefresh() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      if (state.autoRefresh) {
+        state.timerId = setInterval(refreshData, 3000);
+      }
+    }
+
+    el.searchInput.addEventListener("input", () => {
+      const val = el.searchInput.value.trim();
+      el.clearSearchBtn.classList.toggle("visible", val.length > 0);
+      clearTimeout(state.debounceId);
+      state.debounceId = setTimeout(() => {
+        state.q = val;
+        refreshData();
+      }, 200);
+    });
+
+    el.clearSearchBtn.addEventListener("click", () => {
+      el.searchInput.value = "";
+      el.clearSearchBtn.classList.remove("visible");
+      state.q = "";
+      refreshData();
+      el.searchInput.focus();
+    });
+
+    el.senderSelect.addEventListener("change", () => {
+      state.sender = el.senderSelect.value;
+      refreshData();
+    });
+
+    el.autoRefreshToggle.addEventListener("change", () => {
+      state.autoRefresh = el.autoRefreshToggle.checked;
+      resetAutoRefresh();
+    });
+
+    el.cardViewBtn.addEventListener("click", () => {
+      state.view = "cards";
+      el.cardViewBtn.classList.add("active");
+      el.tableViewBtn.classList.remove("active");
+      renderLogs();
+    });
+
+    el.tableViewBtn.addEventListener("click", () => {
+      state.view = "table";
+      el.tableViewBtn.classList.add("active");
+      el.cardViewBtn.classList.remove("active");
+      renderLogs();
+    });
+
+    el.refreshBtn.addEventListener("click", refreshData);
+
+    refreshData();
+    resetAutoRefresh();
+  </script>
+</body>
+</html>
