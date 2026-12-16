@@ -6,20 +6,14 @@
   <title>WhatsApp Notification Logger</title>
   <style>
     :root {
-      --bg: #0b141a;
-      --surface: #111b21;
-      --surface-elevated: #202c33;
-      --surface-hover: #26343d;
-      --border: #222e35;
-      --accent: #00a884;
-      --accent-hover: #06cf9c;
-      --accent-soft: rgba(0, 168, 132, 0.14);
-      --text: #e9edef;
-      --text-muted: #8696a0;
-      --bubble: #005c4b;
-      --danger: #f15c6d;
-      --blue-soft: rgba(83, 189, 235, 0.14);
-      --blue: #53bdeb;
+      --espresso: #291C0E;
+      --umber: #6E473B;
+      --taupe: #A78D78;
+      --greige: #BEB5A9;
+      --cream: #E1D4C2;
+      --cream-light: #EFE6D8;
+      --canvas: #CFC6B9;
+      --shadow: 0 24px 60px rgba(41, 28, 14, 0.22);
     }
 
     * {
@@ -30,529 +24,1191 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      background: linear-gradient(135deg, #BEB5A9 0%, #D5CBBF 55%, #A78D78 100%);
+      color: var(--espresso);
       min-height: 100vh;
-      line-height: 1.45;
-    }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 20px 16px 40px;
-    }
-
-    /* Header & Stats Bar */
-    .topbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 20px;
+      padding: 28px 20px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      justify-content: center;
+      align-items: flex-start;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Decorative background shapes matching reference layout */
+    .bg-orb {
+      position: fixed;
+      top: -90px;
+      left: -80px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: var(--umber);
+      opacity: 0.92;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .bg-orb-secondary {
+      position: fixed;
+      bottom: -140px;
+      right: -100px;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: rgba(110, 71, 59, 0.16);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1240px;
+      min-height: calc(100vh - 56px);
+      background: var(--canvas);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 245px minmax(0, 1fr);
+      overflow: hidden;
+      border: 1px solid rgba(41, 28, 14, 0.08);
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      background: var(--espresso);
+      color: var(--cream);
+      padding: 28px 0 22px 20px;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 16px;
+      gap: 24px;
     }
 
-    .brand {
+    .profile-box {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 12px;
+      text-align: center;
+      padding-right: 20px;
     }
 
-    .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(0, 168, 132, 0.35);
+    .avatar-ring {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      padding: 4px;
+      background: conic-gradient(var(--taupe) 0deg 220deg, rgba(225, 212, 194, 0.18) 220deg 360deg);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--umber);
+      color: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-weight: 700;
-      font-size: 18px;
+      font-size: 1.25rem;
+      letter-spacing: 0.04em;
+      border: 3px solid var(--espresso);
+    }
+
+    .profile-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--cream);
+    }
+
+    .profile-sub {
+      font-size: 0.74rem;
+      color: var(--taupe);
+      margin-top: 3px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border: none;
+      background: transparent;
+      color: var(--cream);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 26px 0 0 26px;
+      text-align: left;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-item:hover:not(.active) {
+      background: rgba(167, 141, 120, 0.14);
+    }
+
+    .nav-item.active {
+      background: var(--canvas);
+      color: var(--espresso);
+    }
+
+    .nav-item.active::before,
+    .nav-item.active::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+
+    .nav-item.active::before {
+      top: -18px;
+      background: radial-gradient(circle at 0 0, transparent 18px, var(--canvas) 18.5px);
+    }
+
+    .nav-item.active::after {
+      bottom: -18px;
+      background: radial-gradient(circle at 0 100%, transparent 18px, var(--canvas) 18.5px);
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--taupe);
       flex-shrink: 0;
     }
 
-    .brand h1 {
-      font-size: 1.15rem;
-      font-weight: 600;
-      letter-spacing: -0.01em;
+    .nav-item.active .nav-icon {
+      color: var(--umber);
     }
 
-    .brand p {
-      font-size: 0.82rem;
-      color: var(--text-muted);
+    .nav-badge {
+      margin-left: auto;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(167, 141, 120, 0.22);
+      color: var(--cream);
     }
 
-    .stats {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
+    .nav-item.active .nav-badge {
+      background: var(--umber);
+      color: var(--cream);
     }
 
-    .stat-pill {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
+    .sidebar-footer {
+      padding-right: 20px;
       display: flex;
       flex-direction: column;
-      min-width: 125px;
+      gap: 14px;
     }
 
-    .stat-label {
+    .active-senders-label {
       font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--taupe);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
     }
 
-    .stat-value {
-      font-size: 0.95rem;
-      font-weight: 600;
-      margin-top: 2px;
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--accent-soft);
-      color: var(--accent-hover);
-      border: 1px solid rgba(0, 168, 132, 0.35);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 600;
-    }
-
-    .status-badge.offline {
-      background: rgba(241, 92, 109, 0.14);
-      color: var(--danger);
-      border-color: rgba(241, 92, 109, 0.35);
-    }
-
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.7);
-      animation: pulse 2s infinite;
-    }
-
-    .status-badge.offline .dot {
-      animation: none;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.7); }
-      70% { box-shadow: 0 0 0 7px rgba(0, 168, 132, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0); }
-    }
-
-    /* Controls Toolbar */
-    .toolbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
+    .avatar-stack {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
+      margin-top: 8px;
     }
 
-    .search-wrap {
-      position: relative;
-      flex: 1 1 260px;
+    .mini-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--umber);
+      color: var(--cream);
+      border: 2px solid var(--espresso);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin-left: -7px;
     }
 
-    .search-input,
-    .select-input {
+    .mini-avatar:first-child {
+      margin-left: 0;
+    }
+
+    .mini-avatar.count-pill {
+      background: var(--taupe);
+      color: var(--espresso);
+    }
+
+    .sidebar-map {
       width: 100%;
-      background: var(--surface-elevated);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.92rem;
-      outline: none;
-      transition: border-color 0.15s ease;
+      height: 82px;
+      opacity: 0.9;
     }
 
-    .search-input {
-      padding-right: 36px;
+    /* Main Content Area */
+    .main-area {
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
     }
 
-    .search-input:focus,
-    .select-input:focus {
-      border-color: var(--accent);
+    /* Top Filter Card */
+    .search-panel {
+      background: var(--cream-light);
+      border-radius: 20px;
+      padding: 16px 18px;
+      box-shadow: 0 8px 24px rgba(41, 28, 14, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    .clear-btn {
-      position: absolute;
-      right: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 1rem;
-      padding: 4px 6px;
-      display: none;
+    .panel-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1.1fr 1fr auto;
+      gap: 10px;
+      align-items: center;
     }
 
-    .clear-btn.visible {
-      display: block;
-    }
-
-    .filter-wrap {
-      flex: 0 1 230px;
-      min-width: 180px;
-    }
-
-    .toolbar-actions {
+    .panel-row-bottom {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      margin-left: auto;
     }
 
-    .toggle-label {
+    .pill-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--greige);
+      border-radius: 999px;
+      padding: 0 14px;
+      height: 40px;
+      gap: 8px;
+      border: 1px solid transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .pill-field:focus-within {
+      border-color: var(--umber);
+      background: var(--cream);
+    }
+
+    .pill-field svg {
+      width: 15px;
+      height: 15px;
+      color: var(--umber);
+      flex-shrink: 0;
+    }
+
+    .pill-input,
+    .pill-select {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--espresso);
+      font-size: 0.84rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .pill-input::placeholder {
+      color: #5C4B3B;
+      font-weight: 500;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--umber);
+      font-size: 1rem;
+      cursor: pointer;
+      display: none;
+      padding: 0 2px;
+    }
+
+    .clear-btn.visible {
+      display: inline-block;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--greige);
+      border-radius: 999px;
+      padding: 0 14px;
+      height: 40px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--espresso);
+      white-space: nowrap;
+    }
+
+    .stat-pill span.muted {
+      color: #5C4B3B;
+      font-weight: 500;
+    }
+
+    .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--espresso);
+      color: var(--cream);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .status-pill.offline {
+      background: var(--umber);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cream);
+      animation: pulse 2s infinite;
+    }
+
+    .status-pill.offline .status-dot {
+      animation: none;
+      opacity: 0.55;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(225, 212, 194, 0.75); }
+      70% { box-shadow: 0 0 0 6px rgba(225, 212, 194, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 212, 194, 0); }
+    }
+
+    .segment-group {
+      display: inline-flex;
+      background: var(--greige);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segment-btn {
+      border: none;
+      background: transparent;
+      color: var(--espresso);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 7px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .segment-btn.active {
+      background: var(--espresso);
+      color: var(--cream);
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--greige);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
       cursor: pointer;
       user-select: none;
     }
 
-    .toggle-label input {
-      accent-color: var(--accent);
-      width: 15px;
-      height: 15px;
+    .toggle-pill input {
+      accent-color: var(--umber);
+      width: 14px;
+      height: 14px;
       cursor: pointer;
     }
 
-    .btn {
-      background: var(--surface-elevated);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .btn:hover {
-      background: var(--surface-hover);
-      border-color: #34454f;
-    }
-
-    .btn.active {
-      background: var(--accent-soft);
-      border-color: rgba(0, 168, 132, 0.45);
-      color: var(--accent-hover);
-    }
-
-    .view-switch {
-      display: inline-flex;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .view-switch .btn {
+    .cta-btn {
+      margin-left: auto;
       border: none;
-      border-radius: 0;
-    }
-
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: var(--text-muted);
-      font-size: 0.82rem;
-      margin: 0 4px 10px;
-    }
-
-    /* Card View */
-    .cards {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      transition: border-color 0.15s ease;
-    }
-
-    .card:hover {
-      border-color: #2f404a;
-    }
-
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .sender-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--bubble);
-      color: #d9fdd3;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background: var(--umber);
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 10px 24px;
+      font-size: 0.78rem;
       font-weight: 700;
-      font-size: 0.85rem;
-      flex-shrink: 0;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
     }
 
-    .sender-name {
-      font-weight: 600;
-      font-size: 0.96rem;
-      color: var(--text);
-      word-break: break-word;
+    .cta-btn:hover {
+      background: var(--espresso);
     }
 
-    .card-meta {
+    .cta-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Results Header */
+    .results-bar {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .results-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--espresso);
+    }
+
+    .results-sub {
+      font-size: 0.78rem;
+      color: #5C4B3B;
+      margin-left: 8px;
+      font-weight: 500;
+    }
+
+    .results-actions {
+      display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    .app-tag {
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 3px 9px;
+    .chip-btn {
+      border: 1px solid rgba(41, 28, 14, 0.12);
+      background: var(--cream-light);
+      color: var(--espresso);
       border-radius: 999px;
-      background: var(--blue-soft);
-      color: var(--blue);
-    }
-
-    .app-tag.whatsapp {
-      background: var(--accent-soft);
-      color: var(--accent-hover);
-    }
-
-    .timestamp {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .copy-btn {
-      background: var(--surface-elevated);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 0.76rem;
+      padding: 7px 14px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
 
-    .copy-btn:hover {
-      color: var(--text);
-      border-color: var(--accent);
+    .chip-btn:hover {
+      background: var(--cream);
     }
 
-    .copy-btn.copied {
-      background: var(--accent-soft);
-      color: var(--accent-hover);
-      border-color: rgba(0, 168, 132, 0.5);
+    .chip-btn.active {
+      background: var(--espresso);
+      color: var(--cream);
+      border-color: var(--espresso);
     }
 
-    .message-body {
-      background: var(--surface-elevated);
-      border-left: 3px solid var(--accent);
-      border-radius: 0 10px 10px 10px;
-      padding: 10px 13px;
-      font-size: 0.93rem;
+    /* Content Split Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Ticket Cards */
+    .cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 580px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .cards-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .cards-list::-webkit-scrollbar-thumb {
+      background: var(--taupe);
+      border-radius: 999px;
+    }
+
+    .ticket-card {
+      position: relative;
+      background: var(--cream-light);
+      border-radius: 16px;
+      padding: 15px 18px;
+      border: 2px solid transparent;
+      box-shadow: 0 6px 16px rgba(41, 28, 14, 0.05);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .ticket-card:hover {
+      transform: translateY(-1px);
+      background: #F6EFE4;
+    }
+
+    .ticket-card.selected {
+      border-color: var(--umber);
+      background: #F8F2E9;
+    }
+
+    .ticket-top {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding-bottom: 11px;
+      border-bottom: 1.5px dashed var(--greige);
+    }
+
+    .source-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      gap: 4px;
+    }
+
+    .source-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--espresso);
+      color: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .source-circle.web {
+      background: var(--umber);
+    }
+
+    .source-name {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--umber);
+      text-align: center;
+      max-width: 68px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ticket-route {
+      min-width: 0;
+    }
+
+    .ticket-sender {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--espresso);
+      word-break: break-word;
+    }
+
+    .ticket-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      font-size: 0.74rem;
+      color: var(--umber);
+      font-weight: 600;
+    }
+
+    .group-tag {
+      background: var(--cream);
+      color: var(--espresso);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .ticket-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .ticket-time {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--espresso);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .copy-pill {
+      border: none;
+      background: var(--umber);
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .copy-pill:hover {
+      background: var(--espresso);
+    }
+
+    .copy-pill.copied {
+      background: var(--espresso);
+      color: var(--cream);
+    }
+
+    .ticket-body {
+      padding-top: 10px;
+      font-size: 0.9rem;
+      color: var(--espresso);
       white-space: pre-wrap;
       word-break: break-word;
-      color: var(--text);
+      line-height: 1.48;
     }
 
     /* Table View */
-    .table-wrap {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow-x: auto;
+    .table-card {
+      background: var(--cream-light);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(41, 28, 14, 0.05);
+      max-height: 580px;
+      overflow-y: auto;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.89rem;
+      font-size: 0.84rem;
     }
 
     th, td {
+      padding: 11px 13px;
       text-align: left;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--greige);
       vertical-align: top;
     }
 
     th {
-      background: var(--surface-elevated);
-      color: var(--text-muted);
-      font-size: 0.75rem;
+      position: sticky;
+      top: 0;
+      background: var(--cream);
+      color: var(--umber);
+      font-size: 0.71rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      font-weight: 600;
-    }
-
-    tr:last-child td {
-      border-bottom: none;
     }
 
     tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
+      background: rgba(167, 141, 120, 0.12);
+      cursor: pointer;
     }
 
-    td.msg-cell {
+    td.msg-col {
       white-space: pre-wrap;
       word-break: break-word;
-      max-width: 460px;
+      max-width: 300px;
+    }
+
+    /* Right Dark Inspector Panel (mirrors dark route card in Image 1) */
+    .inspector-card {
+      background: var(--espresso);
+      color: var(--cream);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 14px 30px rgba(41, 28, 14, 0.18);
+    }
+
+    .inspector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .inspector-kicker {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      font-weight: 700;
+    }
+
+    .inspector-main {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--cream);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .inspector-mid {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--taupe);
+      padding-top: 14px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .inspector-visual {
+      position: relative;
+      background: rgba(225, 212, 194, 0.05);
+      border: 1px solid rgba(167, 141, 120, 0.22);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .route-svg {
+      width: 100%;
+      height: 86px;
+      display: block;
+    }
+
+    .inspector-message-box {
+      background: rgba(225, 212, 194, 0.08);
+      border-left: 3px solid var(--taupe);
+      border-radius: 0 12px 12px 12px;
+      padding: 12px 13px;
+      font-size: 0.88rem;
+      color: var(--cream);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+
+    .inspector-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.75rem;
+    }
+
+    .inspector-meta-item {
+      background: rgba(225, 212, 194, 0.06);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .inspector-meta-item span {
+      display: block;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--taupe);
+      margin-bottom: 2px;
+    }
+
+    .dark-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dark-pill {
+      border: none;
+      background: rgba(225, 212, 194, 0.1);
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .dark-pill.active {
+      background: var(--umber);
+      color: var(--cream);
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--taupe);
+      font-weight: 700;
+    }
+
+    .limit-badge {
+      background: var(--umber);
+      color: var(--cream);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--taupe);
+      cursor: pointer;
     }
 
     .empty-state {
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 14px;
-      padding: 48px 20px;
+      background: var(--cream-light);
+      border: 1.5px dashed var(--taupe);
+      border-radius: 18px;
+      padding: 46px 20px;
       text-align: center;
-      color: var(--text-muted);
+      color: var(--umber);
     }
 
     .empty-state strong {
       display: block;
-      color: var(--text);
-      margin-bottom: 6px;
+      color: var(--espresso);
       font-size: 1rem;
+      margin-bottom: 6px;
     }
 
-    .hidden {
-      display: none !important;
+    @media (max-width: 1040px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        padding: 20px;
+        border-radius: 26px 26px 0 0;
+      }
+
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .nav-item {
+        border-radius: 999px;
+      }
+
+      .nav-item.active::before,
+      .nav-item.active::after {
+        display: none;
+      }
+
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+
+      .panel-row {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon">WA</div>
+  <div class="bg-orb"></div>
+  <div class="bg-orb-secondary"></div>
+
+  <div class="app-shell">
+    <!-- Left Espresso Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="profile-box">
+          <div class="avatar-ring">
+            <div class="avatar-inner">WA</div>
+          </div>
+          <div class="profile-title">WA LOGGER</div>
+          <div class="profile-sub">whatsapp_logs.db &bull; WAL</div>
+        </div>
+
+        <nav class="nav-list" aria-label="Message Views">
+          <button class="nav-item active" data-source="all" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            </svg>
+            <span>Dashboard</span>
+            <span class="nav-badge" id="navAllCount">0</span>
+          </button>
+          <button class="nav-item" data-source="desktop" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span>Desktop</span>
+            <span class="nav-badge" id="navDesktopCount">0</span>
+          </button>
+          <button class="nav-item" data-source="web" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span>Web Alerts</span>
+            <span class="nav-badge" id="navWebCount">0</span>
+          </button>
+          <button class="nav-item" data-source="groups" type="button">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Groups</span>
+            <span class="nav-badge" id="navGroupsCount">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
         <div>
-          <h1>WhatsApp Notification Logger</h1>
-          <p>Preserved locally in SQLite (WAL mode) &bull; 127.0.0.1:8080</p>
+          <div class="active-senders-label">Active Senders</div>
+          <div class="avatar-stack" id="avatarStack"></div>
+        </div>
+
+        <svg class="sidebar-map" viewBox="0 0 220 90" fill="none" aria-hidden="true">
+          <circle cx="26" cy="54" r="3" fill="#A78D78" />
+          <circle cx="82" cy="24" r="3" fill="#A78D78" />
+          <circle cx="142" cy="48" r="3.5" fill="#E1D4C2" />
+          <circle cx="192" cy="26" r="3" fill="#A78D78" />
+          <circle cx="114" cy="72" r="2.5" fill="#6E473B" />
+          <path d="M26 54 Q 54 18 82 24" stroke="#A78D78" stroke-width="1.4" stroke-dasharray="3 3" />
+          <path d="M82 24 Q 112 16 142 48" stroke="#E1D4C2" stroke-width="1.4" stroke-dasharray="3 3" />
+          <path d="M142 48 Q 168 20 192 26" stroke="#A78D78" stroke-width="1.4" stroke-dasharray="3 3" />
+          <path d="M26 54 Q 70 78 114 72" stroke="#6E473B" stroke-width="1.4" stroke-dasharray="3 3" />
+          <g fill="rgba(167,141,120,0.28)">
+            <circle cx="14" cy="34" r="1.5" /><circle cx="34" cy="36" r="1.5" /><circle cx="52" cy="44" r="1.5" />
+            <circle cx="68" cy="38" r="1.5" /><circle cx="98" cy="34" r="1.5" /><circle cx="122" cy="30" r="1.5" />
+            <circle cx="158" cy="34" r="1.5" /><circle cx="176" cy="48" r="1.5" /><circle cx="198" cy="56" r="1.5" />
+            <circle cx="48" cy="64" r="1.5" /><circle cx="90" cy="62" r="1.5" /><circle cx="164" cy="68" r="1.5" />
+          </g>
+        </svg>
+      </div>
+    </aside>
+
+    <!-- Main Right Canvas -->
+    <main class="main-area">
+      <!-- Top Search & Filter Card -->
+      <section class="search-panel">
+        <div class="panel-row">
+          <div class="pill-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="searchInput"
+              class="pill-input"
+              type="text"
+              placeholder="Search sender or message..."
+              autocomplete="off"
+            />
+            <button id="clearSearchBtn" class="clear-btn" type="button" title="Clear search">&times;</button>
+          </div>
+
+          <div class="pill-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <select id="senderSelect" class="pill-select" aria-label="Filter by sender">
+              <option value="">All Senders</option>
+            </select>
+          </div>
+
+          <div class="stat-pill">
+            <span class="muted">Latest</span>
+            <span id="latestCapture">—</span>
+          </div>
+
+          <div class="status-pill" id="statusBadge">
+            <span class="status-dot"></span>
+            <span id="statusText">LISTENER ACTIVE</span>
+          </div>
+        </div>
+
+        <div class="panel-row-bottom">
+          <div class="segment-group" role="tablist" aria-label="Chat Type Filter">
+            <button class="segment-btn active" data-chat="all" type="button">All Chats</button>
+            <button class="segment-btn" data-chat="direct" type="button">Direct</button>
+            <button class="segment-btn" data-chat="group" type="button">Groups</button>
+          </div>
+
+          <div class="stat-pill">
+            <span class="muted">Total</span>
+            <span id="totalCount">0</span>
+          </div>
+
+          <div class="stat-pill">
+            <span class="muted">Polled</span>
+            <span id="lastUpdated">—</span>
+          </div>
+
+          <label class="toggle-pill">
+            <input type="checkbox" id="autoRefreshToggle" checked />
+            <span>Auto 3s</span>
+          </label>
+
+          <button id="refreshBtn" class="cta-btn" type="button">Search / Sync</button>
+        </div>
+      </section>
+
+      <!-- Results Header -->
+      <div class="results-bar">
+        <div>
+          <span class="results-title" id="resultsTitle">RESULTS (0)</span>
+          <span class="results-sub" id="activeFilterLabel">Newest captured notifications first</span>
+        </div>
+
+        <div class="results-actions">
+          <button id="resetFiltersBtn" class="chip-btn" type="button">Reset Filters</button>
+          <button id="cardViewBtn" class="chip-btn active" type="button">Cards</button>
+          <button id="tableViewBtn" class="chip-btn" type="button">Table</button>
         </div>
       </div>
 
-      <div class="stats">
-        <div class="stat-pill">
-          <span class="stat-label">Total Captured</span>
-          <span class="stat-value" id="totalCount">0</span>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Latest Message</span>
-          <span class="stat-value" id="latestCapture">—</span>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Last Polled</span>
-          <span class="stat-value" id="lastUpdated">—</span>
-        </div>
-        <div class="status-badge" id="statusBadge">
-          <span class="dot"></span>
-          <span id="statusText">Listener Active</span>
-        </div>
+      <!-- Two-Column Workspace -->
+      <div class="workspace-grid">
+        <section id="logsContainer"></section>
+
+        <!-- Right Dark Inspector Card -->
+        <aside class="inspector-card">
+          <div class="inspector-head">
+            <div>
+              <div class="inspector-kicker">Source App</div>
+              <div class="inspector-main" id="inspApp">WhatsApp</div>
+            </div>
+            <div class="inspector-mid" id="inspNotifId">ID —</div>
+            <div style="text-align: right;">
+              <div class="inspector-kicker">Sender</div>
+              <div class="inspector-main" id="inspSender">No selection</div>
+            </div>
+          </div>
+
+          <div class="inspector-visual">
+            <svg class="route-svg" viewBox="0 0 280 86" fill="none" aria-hidden="true">
+              <g fill="rgba(167,141,120,0.22)">
+                <circle cx="24" cy="24" r="2" /><circle cx="48" cy="18" r="2" /><circle cx="72" cy="30" r="2" />
+                <circle cx="96" cy="22" r="2" /><circle cx="122" cy="34" r="2" /><circle cx="148" cy="20" r="2" />
+                <circle cx="176" cy="28" r="2" /><circle cx="204" cy="18" r="2" /><circle cx="232" cy="32" r="2" />
+                <circle cx="254" cy="24" r="2" /><circle cx="38" cy="64" r="2" /><circle cx="84" cy="60" r="2" />
+                <circle cx="136" cy="68" r="2" /><circle cx="188" cy="62" r="2" /><circle cx="238" cy="66" r="2" />
+              </g>
+              <path d="M 38 62 Q 140 6 242 62" stroke="#A78D78" stroke-width="2" stroke-dasharray="4 4" />
+              <circle cx="38" cy="62" r="5" fill="#6E473B" stroke="#E1D4C2" stroke-width="1.5" />
+              <circle cx="140" cy="34" r="4" fill="#E1D4C2" />
+              <circle cx="242" cy="62" r="5" fill="#A78D78" stroke="#E1D4C2" stroke-width="1.5" />
+            </svg>
+          </div>
+
+          <div class="inspector-message-box" id="inspBody">
+            Select any captured notification card to inspect its full text and metadata here.
+          </div>
+
+          <div class="inspector-meta-grid">
+            <div class="inspector-meta-item">
+              <span>Captured At</span>
+              <strong id="inspTimestamp">—</strong>
+            </div>
+            <div class="inspector-meta-item">
+              <span>Action</span>
+              <button id="inspCopyBtn" class="copy-pill" type="button" style="margin-top: 2px;">Copy Text</button>
+            </div>
+          </div>
+
+          <div class="dark-pills">
+            <button class="dark-pill active" data-quick-source="all" type="button">All Sources</button>
+            <button class="dark-pill" data-quick-source="desktop" type="button">Desktop</button>
+            <button class="dark-pill" data-quick-source="web" type="button">Web</button>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-header">
+              <span>Fetch Limit</span>
+              <span class="limit-badge" id="limitLabel">200 logs</span>
+            </div>
+            <input id="limitSlider" type="range" min="25" max="1000" step="25" value="200" />
+          </div>
+        </aside>
       </div>
-    </header>
-
-    <section class="toolbar">
-      <div class="search-wrap">
-        <input
-          id="searchInput"
-          class="search-input"
-          type="text"
-          placeholder="Search sender or message text..."
-          autocomplete="off"
-        />
-        <button id="clearSearchBtn" class="clear-btn" title="Clear search">&times;</button>
-      </div>
-
-      <div class="filter-wrap">
-        <select id="senderSelect" class="select-input" aria-label="Filter by sender">
-          <option value="">All Senders</option>
-        </select>
-      </div>
-
-      <div class="toolbar-actions">
-        <label class="toggle-label">
-          <input type="checkbox" id="autoRefreshToggle" checked />
-          <span>Auto-refresh (3s)</span>
-        </label>
-
-        <div class="view-switch">
-          <button id="cardViewBtn" class="btn active" type="button">Cards</button>
-          <button id="tableViewBtn" class="btn" type="button">Table</button>
-        </div>
-
-        <button id="refreshBtn" class="btn" type="button">Refresh</button>
-      </div>
-    </section>
-
-    <div class="meta-row">
-      <span id="resultsCount">Loading logs...</span>
-      <span id="activeFilterLabel"></span>
-    </div>
-
-    <main id="logsContainer"></main>
+    </main>
   </div>
 
   <script>
     const state = {
       q: "",
       sender: "",
+      sourceFilter: "all", // all | desktop | web | groups
+      chatFilter: "all",   // all | direct | group
       view: "cards",
+      limit: 200,
       autoRefresh: true,
+      selectedId: null,
       timerId: null,
       debounceId: null,
-      logs: [],
+      rawLogs: [],
+      filteredLogs: [],
     };
 
     const el = {
@@ -565,12 +1221,26 @@
       clearSearchBtn: document.getElementById("clearSearchBtn"),
       senderSelect: document.getElementById("senderSelect"),
       autoRefreshToggle: document.getElementById("autoRefreshToggle"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      resetFiltersBtn: document.getElementById("resetFiltersBtn"),
       cardViewBtn: document.getElementById("cardViewBtn"),
       tableViewBtn: document.getElementById("tableViewBtn"),
-      refreshBtn: document.getElementById("refreshBtn"),
-      resultsCount: document.getElementById("resultsCount"),
+      resultsTitle: document.getElementById("resultsTitle"),
       activeFilterLabel: document.getElementById("activeFilterLabel"),
       logsContainer: document.getElementById("logsContainer"),
+      avatarStack: document.getElementById("avatarStack"),
+      navAllCount: document.getElementById("navAllCount"),
+      navDesktopCount: document.getElementById("navDesktopCount"),
+      navWebCount: document.getElementById("navWebCount"),
+      navGroupsCount: document.getElementById("navGroupsCount"),
+      inspApp: document.getElementById("inspApp"),
+      inspSender: document.getElementById("inspSender"),
+      inspNotifId: document.getElementById("inspNotifId"),
+      inspBody: document.getElementById("inspBody"),
+      inspTimestamp: document.getElementById("inspTimestamp"),
+      inspCopyBtn: document.getElementById("inspCopyBtn"),
+      limitSlider: document.getElementById("limitSlider"),
+      limitLabel: document.getElementById("limitLabel"),
     };
 
     function initials(name) {
@@ -581,77 +1251,162 @@
       return (parts[0][0] + parts[1][0]).toUpperCase();
     }
 
-    function isWhatsAppApp(appName) {
+    function isDesktopApp(appName) {
       return (appName || "").toLowerCase().includes("whatsapp");
     }
 
-    function createCopyButton(text) {
+    function isGroupMessage(sender) {
+      return /\[.+\]$/.test(sender || "") || /\(.+\)$/.test(sender || "");
+    }
+
+    function shortSourceLabel(appName) {
+      const lower = (appName || "").toLowerCase();
+      if (lower.includes("whatsapp")) return "WhatsApp";
+      if (lower.includes("chrome")) return "Chrome";
+      if (lower.includes("edge")) return "Edge";
+      if (lower.includes("firefox")) return "Firefox";
+      if (lower.includes("brave")) return "Brave";
+      return (appName || "App").slice(0, 12);
+    }
+
+    async function copyToClipboard(text, button) {
+      const original = button.dataset.label || button.textContent;
+      button.dataset.label = original;
+      try {
+        await navigator.clipboard.writeText(text || "");
+        button.textContent = "Copied!";
+        button.classList.add("copied");
+        setTimeout(() => {
+          button.textContent = original;
+          button.classList.remove("copied");
+        }, 1400);
+      } catch {
+        button.textContent = "Failed";
+        setTimeout(() => { button.textContent = original; }, 1400);
+      }
+    }
+
+    function createCopyButton(text, label = "Copy") {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "copy-btn";
-      btn.textContent = "Copy";
-      btn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(text || "");
-          btn.textContent = "Copied!";
-          btn.classList.add("copied");
-          setTimeout(() => {
-            btn.textContent = "Copy";
-            btn.classList.remove("copied");
-          }, 1400);
-        } catch {
-          btn.textContent = "Failed";
-          setTimeout(() => { btn.textContent = "Copy"; }, 1400);
-        }
+      btn.className = "copy-pill";
+      btn.textContent = label;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        copyToClipboard(text, btn);
       });
       return btn;
     }
 
+    function applyLocalFilters() {
+      let desktopCount = 0;
+      let webCount = 0;
+      let groupsCount = 0;
+
+      for (const item of state.rawLogs) {
+        if (isDesktopApp(item.app_name)) desktopCount++;
+        else webCount++;
+        if (isGroupMessage(item.sender)) groupsCount++;
+      }
+
+      el.navAllCount.textContent = String(state.rawLogs.length);
+      el.navDesktopCount.textContent = String(desktopCount);
+      el.navWebCount.textContent = String(webCount);
+      el.navGroupsCount.textContent = String(groupsCount);
+
+      state.filteredLogs = state.rawLogs.filter((item) => {
+        if (state.sourceFilter === "desktop" && !isDesktopApp(item.app_name)) return false;
+        if (state.sourceFilter === "web" && isDesktopApp(item.app_name)) return false;
+        if (state.sourceFilter === "groups" && !isGroupMessage(item.sender)) return false;
+
+        if (state.chatFilter === "direct" && isGroupMessage(item.sender)) return false;
+        if (state.chatFilter === "group" && !isGroupMessage(item.sender)) return false;
+
+        return true;
+      });
+    }
+
+    function syncInspector() {
+      const logs = state.filteredLogs;
+      let selected = logs.find((item) => item.id === state.selectedId);
+      if (!selected && logs.length > 0) {
+        selected = logs[0];
+        state.selectedId = selected.id;
+      }
+
+      if (!selected) {
+        el.inspApp.textContent = "—";
+        el.inspSender.textContent = "No selection";
+        el.inspNotifId.textContent = "ID —";
+        el.inspBody.textContent = "No captured messages match your current filters.";
+        el.inspTimestamp.textContent = "—";
+        el.inspCopyBtn.disabled = true;
+        return;
+      }
+
+      el.inspCopyBtn.disabled = false;
+      el.inspApp.textContent = shortSourceLabel(selected.app_name);
+      el.inspSender.textContent = selected.sender || "Unknown";
+      el.inspNotifId.textContent = `#${selected.notif_id}`;
+      el.inspBody.textContent = selected.message_body || "(empty notification)";
+      el.inspTimestamp.textContent = selected.timestamp;
+    }
+
     function renderCards(logs) {
       const list = document.createElement("div");
-      list.className = "cards";
+      list.className = "cards-list";
 
       for (const item of logs) {
         const card = document.createElement("article");
-        card.className = "card";
+        card.className = "ticket-card" + (item.id === state.selectedId ? " selected" : "");
+        card.addEventListener("click", () => {
+          state.selectedId = item.id;
+          renderLogs();
+        });
 
-        const header = document.createElement("div");
-        header.className = "card-header";
+        const top = document.createElement("div");
+        top.className = "ticket-top";
 
-        const senderGroup = document.createElement("div");
-        senderGroup.className = "sender-group";
+        const sourceBadge = document.createElement("div");
+        sourceBadge.className = "source-badge";
+        const circle = document.createElement("div");
+        circle.className = "source-circle" + (isDesktopApp(item.app_name) ? "" : " web");
+        circle.textContent = initials(item.sender);
+        const srcName = document.createElement("div");
+        srcName.className = "source-name";
+        srcName.textContent = shortSourceLabel(item.app_name);
+        sourceBadge.append(circle, srcName);
 
-        const avatar = document.createElement("div");
-        avatar.className = "avatar";
-        avatar.textContent = initials(item.sender);
+        const route = document.createElement("div");
+        route.className = "ticket-route";
+        const sender = document.createElement("div");
+        sender.className = "ticket-sender";
+        sender.textContent = item.sender || "Unknown";
+        const sub = document.createElement("div");
+        sub.className = "ticket-sub";
+        const idTag = document.createElement("span");
+        idTag.textContent = `notif #${item.notif_id}`;
+        const typeTag = document.createElement("span");
+        typeTag.className = "group-tag";
+        typeTag.textContent = isGroupMessage(item.sender) ? "GROUP" : "DIRECT";
+        sub.append(idTag, typeTag);
+        route.append(sender, sub);
 
-        const senderName = document.createElement("div");
-        senderName.className = "sender-name";
-        senderName.textContent = item.sender || "Unknown";
-
-        senderGroup.append(avatar, senderName);
-
-        const meta = document.createElement("div");
-        meta.className = "card-meta";
-
-        const appTag = document.createElement("span");
-        appTag.className = "app-tag" + (isWhatsAppApp(item.app_name) ? " whatsapp" : "");
-        appTag.textContent = item.app_name || "Unknown";
-
-        const ts = document.createElement("span");
-        ts.className = "timestamp";
+        const right = document.createElement("div");
+        right.className = "ticket-right";
+        const ts = document.createElement("div");
+        ts.className = "ticket-time";
         ts.textContent = item.timestamp;
+        const copyBtn = createCopyButton(item.message_body, "Copy");
+        right.append(ts, copyBtn);
 
-        const copyBtn = createCopyButton(item.message_body);
-        meta.append(appTag, ts, copyBtn);
-
-        header.append(senderGroup, meta);
+        top.append(sourceBadge, route, right);
 
         const body = document.createElement("div");
-        body.className = "message-body";
+        body.className = "ticket-body";
         body.textContent = item.message_body || "(empty notification)";
 
-        card.append(header, body);
+        card.append(top, body);
         list.appendChild(card);
       }
 
@@ -660,44 +1415,45 @@
 
     function renderTable(logs) {
       const wrap = document.createElement("div");
-      wrap.className = "table-wrap";
+      wrap.className = "table-card";
 
       const table = document.createElement("table");
       const thead = document.createElement("thead");
-      const headerRow = document.createElement("tr");
-      for (const col of ["Timestamp", "Sender", "App", "Message", "Action"]) {
+      const hRow = document.createElement("tr");
+      for (const col of ["Timestamp", "Sender", "App", "Message", "Copy"]) {
         const th = document.createElement("th");
         th.textContent = col;
-        headerRow.appendChild(th);
+        hRow.appendChild(th);
       }
-      thead.appendChild(headerRow);
+      thead.appendChild(hRow);
 
       const tbody = document.createElement("tbody");
       for (const item of logs) {
         const tr = document.createElement("tr");
+        tr.addEventListener("click", () => {
+          state.selectedId = item.id;
+          syncInspector();
+        });
 
         const tdTs = document.createElement("td");
-        tdTs.className = "timestamp";
+        tdTs.style.whiteSpace = "nowrap";
         tdTs.textContent = item.timestamp;
 
         const tdSender = document.createElement("td");
-        tdSender.style.fontWeight = "600";
+        tdSender.style.fontWeight = "700";
         tdSender.textContent = item.sender || "Unknown";
 
         const tdApp = document.createElement("td");
-        const appTag = document.createElement("span");
-        appTag.className = "app-tag" + (isWhatsAppApp(item.app_name) ? " whatsapp" : "");
-        appTag.textContent = item.app_name || "Unknown";
-        tdApp.appendChild(appTag);
+        tdApp.textContent = shortSourceLabel(item.app_name);
 
         const tdMsg = document.createElement("td");
-        tdMsg.className = "msg-cell";
+        tdMsg.className = "msg-col";
         tdMsg.textContent = item.message_body || "(empty notification)";
 
-        const tdAction = document.createElement("td");
-        tdAction.appendChild(createCopyButton(item.message_body));
+        const tdCopy = document.createElement("td");
+        tdCopy.appendChild(createCopyButton(item.message_body, "Copy"));
 
-        tr.append(tdTs, tdSender, tdApp, tdMsg, tdAction);
+        tr.append(tdTs, tdSender, tdApp, tdMsg, tdCopy);
         tbody.appendChild(tr);
       }
 
@@ -707,24 +1463,31 @@
     }
 
     function renderLogs() {
+      applyLocalFilters();
+      syncInspector();
+
+      const logs = state.filteredLogs;
+      el.resultsTitle.textContent = `RESULTS (${logs.length})`;
+
+      const activeParts = [];
+      if (state.sourceFilter !== "all") activeParts.push(`view: ${state.sourceFilter}`);
+      if (state.chatFilter !== "all") activeParts.push(`type: ${state.chatFilter}`);
+      if (state.q) activeParts.push(`search: "${state.q}"`);
+      if (state.sender) activeParts.push(`sender: ${state.sender}`);
+      el.activeFilterLabel.textContent = activeParts.length
+        ? activeParts.join(" · ")
+        : "Newest captured notifications first";
+
       el.logsContainer.replaceChildren();
-      const logs = state.logs;
-
-      el.resultsCount.textContent = `Showing ${logs.length} message${logs.length === 1 ? "" : "s"} (newest first)`;
-      const filters = [];
-      if (state.q) filters.push(`search: "${state.q}"`);
-      if (state.sender) filters.push(`sender: ${state.sender}`);
-      el.activeFilterLabel.textContent = filters.length ? `Filtered by ${filters.join(" · ")}` : "";
-
       if (logs.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty-state";
         const title = document.createElement("strong");
-        title.textContent = "No matching notifications found";
+        title.textContent = "No matching notifications";
         const hint = document.createElement("span");
-        hint.textContent = state.q || state.sender
-          ? "Try clearing your search or sender filter."
-          : "Incoming WhatsApp Desktop and WhatsApp Web messages will appear here automatically.";
+        hint.textContent = activeParts.length
+          ? "Try clearing a filter or adjusting your search query."
+          : "Incoming WhatsApp Desktop and WhatsApp Web notifications will appear here automatically.";
         empty.append(title, hint);
         el.logsContainer.appendChild(empty);
         return;
@@ -735,45 +1498,66 @@
       );
     }
 
-    function updateSenderDropdown(senders) {
+    function updateSenderUI(senders) {
       const current = state.sender;
       const existing = Array.from(el.senderSelect.options).map((o) => o.value);
       const nextValues = ["", ...senders];
+
       if (
-        existing.length === nextValues.length &&
-        existing.every((v, idx) => v === nextValues[idx])
+        existing.length !== nextValues.length ||
+        !existing.every((v, idx) => v === nextValues[idx])
       ) {
-        return;
+        el.senderSelect.replaceChildren();
+        const allOpt = document.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = `All Senders (${senders.length})`;
+        el.senderSelect.appendChild(allOpt);
+
+        for (const sender of senders) {
+          const opt = document.createElement("option");
+          opt.value = sender;
+          opt.textContent = sender;
+          el.senderSelect.appendChild(opt);
+        }
+
+        if (nextValues.includes(current)) {
+          el.senderSelect.value = current;
+        } else {
+          el.senderSelect.value = "";
+          state.sender = "";
+        }
       }
 
-      el.senderSelect.replaceChildren();
-      const allOpt = document.createElement("option");
-      allOpt.value = "";
-      allOpt.textContent = `All Senders (${senders.length})`;
-      el.senderSelect.appendChild(allOpt);
-
-      for (const sender of senders) {
-        const opt = document.createElement("option");
-        opt.value = sender;
-        opt.textContent = sender;
-        el.senderSelect.appendChild(opt);
+      // Render avatar stack in sidebar
+      el.avatarStack.replaceChildren();
+      const shown = senders.slice(0, 4);
+      for (const s of shown) {
+        const badge = document.createElement("div");
+        badge.className = "mini-avatar";
+        badge.title = s;
+        badge.textContent = initials(s);
+        el.avatarStack.appendChild(badge);
       }
-
-      if (nextValues.includes(current)) {
-        el.senderSelect.value = current;
-      } else {
-        el.senderSelect.value = "";
-        state.sender = "";
+      if (senders.length > 4) {
+        const extra = document.createElement("div");
+        extra.className = "mini-avatar count-pill";
+        extra.textContent = `+${senders.length - 4}`;
+        el.avatarStack.appendChild(extra);
+      } else if (senders.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "mini-avatar count-pill";
+        empty.textContent = "0";
+        el.avatarStack.appendChild(empty);
       }
     }
 
     function setConnectionState(online) {
       if (online) {
         el.statusBadge.classList.remove("offline");
-        el.statusText.textContent = "Listener Active";
+        el.statusText.textContent = "LISTENER ACTIVE";
       } else {
         el.statusBadge.classList.add("offline");
-        el.statusText.textContent = "Disconnected";
+        el.statusText.textContent = "DISCONNECTED";
       }
     }
 
@@ -781,33 +1565,39 @@
       const params = new URLSearchParams();
       if (state.q) params.set("q", state.q);
       if (state.sender) params.set("sender", state.sender);
-
-      const queryString = params.toString();
-      const logsUrl = queryString ? `/api/logs?${queryString}` : "/api/logs";
+      params.set("limit", String(state.limit));
 
       try {
         const [statsRes, logsRes] = await Promise.all([
           fetch("/api/stats", { cache: "no-store" }),
-          fetch(logsUrl, { cache: "no-store" }),
+          fetch(`/api/logs?${params.toString()}`, { cache: "no-store" }),
         ]);
 
-        if (!statsRes.ok || !logsRes.ok) {
-          throw new Error("API error");
-        }
-
+        if (!statsRes.ok || !logsRes.ok) throw new Error("API error");
         const [stats, logs] = await Promise.all([statsRes.json(), logsRes.json()]);
 
         el.totalCount.textContent = String(stats.total_count ?? 0);
         el.latestCapture.textContent = stats.latest_timestamp || "None yet";
         el.lastUpdated.textContent = new Date().toLocaleTimeString();
-        updateSenderDropdown(stats.senders || []);
+        updateSenderUI(stats.senders || []);
 
-        state.logs = Array.isArray(logs) ? logs : [];
+        state.rawLogs = Array.isArray(logs) ? logs : [];
         renderLogs();
         setConnectionState(true);
       } catch {
         setConnectionState(false);
       }
+    }
+
+    function syncSourceButtons(source) {
+      state.sourceFilter = source;
+      document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.source === source);
+      });
+      document.querySelectorAll(".dark-pill[data-quick-source]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.quickSource === source);
+      });
+      renderLogs();
     }
 
     function resetAutoRefresh() {
@@ -819,6 +1609,25 @@
         state.timerId = setInterval(refreshData, 3000);
       }
     }
+
+    // Event wiring
+    document.querySelectorAll(".nav-item[data-source]").forEach((btn) => {
+      btn.addEventListener("click", () => syncSourceButtons(btn.dataset.source));
+    });
+
+    document.querySelectorAll(".dark-pill[data-quick-source]").forEach((btn) => {
+      btn.addEventListener("click", () => syncSourceButtons(btn.dataset.quickSource));
+    });
+
+    document.querySelectorAll(".segment-btn[data-chat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.chatFilter = btn.dataset.chat;
+        document.querySelectorAll(".segment-btn[data-chat]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        renderLogs();
+      });
+    });
 
     el.searchInput.addEventListener("input", () => {
       const val = el.searchInput.value.trim();
@@ -860,6 +1669,34 @@
       el.tableViewBtn.classList.add("active");
       el.cardViewBtn.classList.remove("active");
       renderLogs();
+    });
+
+    el.limitSlider.addEventListener("input", () => {
+      state.limit = Number(el.limitSlider.value);
+      el.limitLabel.textContent = `${state.limit} logs`;
+    });
+
+    el.limitSlider.addEventListener("change", refreshData);
+
+    el.resetFiltersBtn.addEventListener("click", () => {
+      state.q = "";
+      state.sender = "";
+      state.chatFilter = "all";
+      el.searchInput.value = "";
+      el.clearSearchBtn.classList.remove("visible");
+      el.senderSelect.value = "";
+      document.querySelectorAll(".segment-btn[data-chat]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.chat === "all");
+      });
+      syncSourceButtons("all");
+      refreshData();
+    });
+
+    el.inspCopyBtn.addEventListener("click", () => {
+      const selected = state.filteredLogs.find((item) => item.id === state.selectedId);
+      if (selected) {
+        copyToClipboard(selected.message_body, el.inspCopyBtn);
+      }
     });
 
     el.refreshBtn.addEventListener("click", refreshData);
