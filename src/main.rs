@@ -1,5 +1,8 @@
+mod web;
+
 use chrono::Local;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OpenFlags, params, params_from_iter, types::Value};
+use serde::Serialize;
 use std::collections::HashSet;
 use std::env;
 use std::io::{self, Write};
@@ -14,19 +17,28 @@ use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, U
 const DEFAULT_DB_PATH: &str = "whatsapp_logs.db";
 const POLL_INTERVAL_MS: u64 = 600;
 const DEFAULT_LIST_LIMIT: usize = 50;
+const DEFAULT_WEB_LIMIT: usize = 500;
+const MAX_WEB_LIMIT: usize = 5000;
 
-#[derive(Debug)]
-struct NotificationRecord {
-    id: i64,
-    notif_id: u32,
-    timestamp: String,
-    app_name: String,
-    sender: String,
-    message_body: String,
+#[derive(Debug, Clone, Serialize)]
+pub struct NotificationRecord {
+    pub id: i64,
+    pub notif_id: u32,
+    pub timestamp: String,
+    pub app_name: String,
+    pub sender: String,
+    pub message_body: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct DashboardStats {
+    pub total_count: i64,
+    pub senders: Vec<String>,
+    pub latest_timestamp: Option<String>,
 }
 
 enum Command {
-    Listen,
+    Listen { open_browser: bool },
     List { limit: usize },
     Search { query: String },
     Help,
@@ -55,8 +67,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::Search { query } => {
             search_notifications(&conn, &query)?;
         }
-        Command::Listen => {
-            listen_loop(&conn, &db_path)?;
+        Command::Listen { open_browser } => {
+            listen_loop(&conn, &db_path, open_browser)?;
         }
     }
 
@@ -66,12 +78,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 fn parse_args(args: &[String]) -> Result<(String, Command), String> {
     let mut db_path = DEFAULT_DB_PATH.to_string();
     let mut command: Option<Command> = None;
+    let mut open_browser = false;
     let mut i = 0;
 
     while i < args.len() {
         match args[i].as_str() {
             "-h" | "--help" => {
                 command = Some(Command::Help);
+                i += 1;
+            }
+            "--open" => {
+                open_browser = true;
                 i += 1;
             }
             "--db" => {
@@ -109,7 +126,10 @@ fn parse_args(args: &[String]) -> Result<(String, Command), String> {
         }
     }
 
-    Ok((db_path, command.unwrap_or(Command::Listen)))
+    Ok((
+        db_path,
+        command.unwrap_or(Command::Listen { open_browser }),
+    ))
 }
 
 fn print_help() {
@@ -118,7 +138,8 @@ fn print_help() {
          USAGE:\n\
          \twin-wa-logger.exe [OPTIONS]\n\n\
          OPTIONS:\n\
-         \t(no flags)           Start real-time notification listener\n\
+         \t(no flags)           Start notification listener + web dashboard (http://127.0.0.1:8080)\n\
+         \t--open               Open the web dashboard in your default browser on launch\n\
          \t--list [N]           List the latest N saved messages (default: {DEFAULT_LIST_LIMIT})\n\
          \t--search <QUERY>     Search saved messages by sender, body, or app name\n\
          \t--db <PATH>          Path to SQLite database (default: {DEFAULT_DB_PATH})\n\
@@ -130,6 +151,8 @@ fn init_db(db_path: &str) -> rusqlite::Result<Connection> {
     let conn = Connection::open(db_path)?;
     conn.execute_batch(
         "PRAGMA journal_mode = WAL;
+         PRAGMA busy_timeout = 5000;
+         PRAGMA synchronous = NORMAL;
          CREATE TABLE IF NOT EXISTS notifications (
              id           INTEGER PRIMARY KEY AUTOINCREMENT,
              notif_id     INTEGER NOT NULL UNIQUE,
@@ -141,6 +164,91 @@ fn init_db(db_path: &str) -> rusqlite::Result<Connection> {
          CREATE INDEX IF NOT EXISTS idx_notifications_timestamp ON notifications(timestamp);",
     )?;
     Ok(conn)
+}
+
+pub fn open_read_db(db_path: &str) -> rusqlite::Result<Connection> {
+    let conn = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    conn.busy_timeout(Duration::from_millis(5000))?;
+    Ok(conn)
+}
+
+fn escape_like_pattern(query: &str) -> String {
+    let escaped = query
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    format!("%{escaped}%")
+}
+
+pub fn query_logs(
+    conn: &Connection,
+    search: Option<&str>,
+    sender: Option<&str>,
+    limit: Option<usize>,
+) -> rusqlite::Result<Vec<NotificationRecord>> {
+    let mut clauses: Vec<&str> = Vec::new();
+    let mut bind_values: Vec<Value> = Vec::new();
+
+    if let Some(q) = search.map(str::trim).filter(|s| !s.is_empty()) {
+        clauses.push("(sender LIKE ? ESCAPE '\\' OR message_body LIKE ? ESCAPE '\\')");
+        let pattern = escape_like_pattern(q);
+        bind_values.push(Value::Text(pattern.clone()));
+        bind_values.push(Value::Text(pattern));
+    }
+
+    if let Some(s) = sender.map(str::trim).filter(|s| !s.is_empty()) {
+        clauses.push("sender = ?");
+        bind_values.push(Value::Text(s.to_string()));
+    }
+
+    let effective_limit = limit.unwrap_or(DEFAULT_WEB_LIMIT).clamp(1, MAX_WEB_LIMIT) as i64;
+    bind_values.push(Value::Integer(effective_limit));
+
+    let where_sql = if clauses.is_empty() {
+        String::new()
+    } else {
+        format!("WHERE {}", clauses.join(" AND "))
+    };
+
+    let sql = format!(
+        "SELECT id, notif_id, timestamp, app_name, sender, message_body
+         FROM notifications
+         {where_sql}
+         ORDER BY id DESC
+         LIMIT ?"
+    );
+
+    let mut stmt = conn.prepare(&sql)?;
+    let records = stmt
+        .query_map(params_from_iter(bind_values), map_record)?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(records)
+}
+
+pub fn query_stats(conn: &Connection) -> rusqlite::Result<DashboardStats> {
+    let total_count: i64 =
+        conn.query_row("SELECT COUNT(*) FROM notifications", [], |row| row.get(0))?;
+
+    let latest_timestamp: Option<String> = conn
+        .query_row(
+            "SELECT timestamp FROM notifications ORDER BY id DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .ok();
+
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT sender FROM notifications ORDER BY sender COLLATE NOCASE ASC",
+    )?;
+    let senders = stmt
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    Ok(DashboardStats {
+        total_count,
+        senders,
+        latest_timestamp,
+    })
 }
 
 fn load_existing_notif_ids(conn: &Connection) -> rusqlite::Result<HashSet<u32>> {
@@ -202,11 +310,7 @@ fn list_notifications(conn: &Connection, limit: usize) -> rusqlite::Result<()> {
 }
 
 fn search_notifications(conn: &Connection, query: &str) -> rusqlite::Result<()> {
-    let escaped = query
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_");
-    let pattern = format!("%{escaped}%");
+    let pattern = escape_like_pattern(query);
 
     let mut stmt = conn.prepare(
         "SELECT id, notif_id, timestamp, app_name, sender, message_body
@@ -257,7 +361,11 @@ fn print_record(rec: &NotificationRecord) {
     );
 }
 
-fn listen_loop(conn: &Connection, db_path: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn listen_loop(
+    conn: &Connection,
+    db_path: &str,
+    open_browser: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
     let listener = match UserNotificationListener::Current() {
         Ok(l) => l,
         Err(err) => {
@@ -306,14 +414,21 @@ fn listen_loop(conn: &Connection, db_path: &str) -> Result<(), Box<dyn std::erro
         }
     }
 
+    web::spawn_dashboard_server(db_path.to_string())?;
+
     let mut seen_ids = load_existing_notif_ids(conn)?;
     let toast_binding_name = KnownNotificationBindings::ToastGeneric()?;
 
     println!("win-wa-logger is active.");
+    println!("Dashboard running at {}", web::DASHBOARD_URL);
     println!("Database: {db_path} ({} existing WhatsApp records loaded)", seen_ids.len());
     println!("Listening for WhatsApp Desktop & WhatsApp Web notifications (every {POLL_INTERVAL_MS}ms)...");
     println!("Press Ctrl+C to stop.\n");
     let _ = io::stdout().flush();
+
+    if open_browser {
+        open_dashboard_in_browser(web::DASHBOARD_URL);
+    }
 
     loop {
         match listener.GetNotificationsAsync(NotificationKinds::Toast) {
@@ -516,6 +631,15 @@ fn split_group_prefix(title: &str) -> Option<(&str, &str)> {
     None
 }
 
+fn open_dashboard_in_browser(url: &str) {
+    if let Err(err) = process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn()
+    {
+        eprintln!("[warn] Failed to launch default browser for {url}: {err}");
+    }
+}
+
 fn print_access_troubleshooting(reason: &str) {
     eprintln!("\n=== Notification Access Error ===");
     eprintln!("{reason}\n");
@@ -623,7 +747,10 @@ mod tests {
     fn parses_cli_flags() {
         let (db, cmd) = parse_args(&[]).expect("default args");
         assert_eq!(db, DEFAULT_DB_PATH);
-        assert!(matches!(cmd, Command::Listen));
+        assert!(matches!(cmd, Command::Listen { open_browser: false }));
+
+        let (_, cmd) = parse_args(&["--open".into()]).expect("open args");
+        assert!(matches!(cmd, Command::Listen { open_browser: true }));
 
         let (_, cmd) = parse_args(&["--list".into(), "15".into()]).expect("list args");
         assert!(matches!(cmd, Command::List { limit: 15 }));
@@ -633,5 +760,46 @@ mod tests {
             Command::Search { query } => assert_eq!(query, "invoice"),
             _ => panic!("expected Search command"),
         }
+    }
+
+    #[test]
+    fn web_queries_filter_and_order_newest_first() {
+        let temp_path = env::temp_dir().join(format!(
+            "win_wa_logger_test_{}.db",
+            std::process::id()
+        ));
+        let path_str = temp_path.to_string_lossy().to_string();
+        let _ = std::fs::remove_file(&temp_path);
+
+        let write_conn = init_db(&path_str).expect("init wal db");
+        insert_notification(&write_conn, 1, "2026-12-16 10:00:00", "WhatsApp", "Alice", "First message").unwrap();
+        insert_notification(&write_conn, 2, "2026-12-16 10:01:00", "Google Chrome", "Bob", "Lunch at noon?").unwrap();
+        insert_notification(&write_conn, 3, "2026-12-16 10:02:00", "WhatsApp", "Alice", "Deleted secret").unwrap();
+
+        let read_conn = open_read_db(&path_str).expect("open read-only wal db");
+
+        let all = query_logs(&read_conn, None, None, None).expect("query all");
+        assert_eq!(all.len(), 3);
+        assert_eq!(all[0].notif_id, 3);
+        assert_eq!(all[2].notif_id, 1);
+
+        let searched = query_logs(&read_conn, Some("secret"), None, None).expect("search q");
+        assert_eq!(searched.len(), 1);
+        assert_eq!(searched[0].sender, "Alice");
+
+        let by_sender = query_logs(&read_conn, None, Some("Bob"), None).expect("filter sender");
+        assert_eq!(by_sender.len(), 1);
+        assert_eq!(by_sender[0].message_body, "Lunch at noon?");
+
+        let stats = query_stats(&read_conn).expect("stats");
+        assert_eq!(stats.total_count, 3);
+        assert_eq!(stats.senders, vec!["Alice", "Bob"]);
+        assert_eq!(stats.latest_timestamp.as_deref(), Some("2026-12-16 10:02:00"));
+
+        drop(read_conn);
+        drop(write_conn);
+        let _ = std::fs::remove_file(&temp_path);
+        let _ = std::fs::remove_file(format!("{path_str}-wal"));
+        let _ = std::fs::remove_file(format!("{path_str}-shm"));
     }
 }

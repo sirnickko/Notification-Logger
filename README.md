@@ -5,7 +5,8 @@ A Windows 10/11 Rust desktop notification logger that captures incoming **WhatsA
 ## Features
 
 - Captures both **WhatsApp Desktop** and **WhatsApp Web** (Chrome, Edge, Firefox, Brave, etc.) toast notifications.
-- Deduplicates by Windows `notif_id` and persists every new message immediately to SQLite (`whatsapp_logs.db`).
+- Built-in local web dashboard at **`http://127.0.0.1:8080`** with live search, sender filtering, card/table views, one-click copy, and 3-second auto-refresh.
+- Deduplicates by Windows `notif_id` and persists every new message immediately to SQLite (`whatsapp_logs.db` in WAL mode for concurrent reads/writes).
 - Cleanly formats group chat notifications (sender and group name) and strips browser origin footers (`web.whatsapp.com`).
 - Built-in CLI inspection with `--list` and `--search <query>`.
 - Includes a Windows Sparse Package (`AppxManifest.xml`, `Assets/`, `register_package.ps1`) so the binary receives the required Windows Package Identity for `UserNotificationListener`.
@@ -44,7 +45,7 @@ A Windows 10/11 Rust desktop notification logger that captures incoming **WhatsA
 
 ## Usage
 
-### Start the real-time logger
+### Start the real-time logger & web dashboard
 
 Run the registered release executable:
 
@@ -52,7 +53,13 @@ Run the registered release executable:
 .\target\release\win-wa-logger.exe
 ```
 
-Incoming WhatsApp messages will be printed to the terminal and saved to `whatsapp_logs.db` in the current directory.
+Or launch it and automatically open `http://127.0.0.1:8080` in your default browser:
+
+```powershell
+.\target\release\win-wa-logger.exe --open
+```
+
+Incoming WhatsApp messages will be printed to the terminal, saved to `whatsapp_logs.db` in the current directory, and streamed to the local dashboard at `http://127.0.0.1:8080`.
 
 ### Inspect saved messages
 
